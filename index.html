@@ -359,17 +359,18 @@ function spin(){
 
   // 用时间戳推进，页面在后台（requestAnimationFrame 被挂起）时也能结束
   const t0 = Date.now();
+  let done = false;
   function frame(){
-    if (!spinning) return;
+    if (done) return;
     const t = Math.min(1, (Date.now() - t0) / dur);
     angle = start + delta * easeOut(t);
     draw();
-    if (t < 1){ rafId = requestAnimationFrame(frame); }
-    else { finish(); }
+    if (t < 1){ requestAnimationFrame(frame); }
+    else { done = true; finish(); }
   }
-  rafId = requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
   // 兜底：无论 rAF 是否被挂起，到点必定结束
-  setTimeout(finish, dur + 220);
+  setTimeout(() => { if (!done) { done = true; finish(); } }, dur + 220);
 }
 
 function reveal(i){
