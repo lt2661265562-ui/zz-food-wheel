@@ -90,6 +90,13 @@ canvas{display:block;width:100%;height:100%}
 .btn:active{transform:scale(.97);background:rgba(255,255,255,.1)}
 .btn.on{border-color:rgba(255,170,110,.65);background:rgba(255,150,90,.18);color:#ffd9b8}
 .btn.ghost{flex:0 0 auto;padding-left:15px;padding-right:15px;font-weight:500;color:#c8a899}
+.chips{display:flex;gap:7px;margin-top:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid rgba(255,200,160,.20);background:rgba(255,255,255,.04);color:#d8bfb2;
+  border-radius:999px;padding:8px 14px;font-size:12.5px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:.18s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:linear-gradient(120deg,#ffb877,#e8703f);border-color:transparent;color:#2a1206;font-weight:700}
+.chip small{opacity:.62;font-size:10.5px;margin-left:4px}
 
 /* ---------- panel ---------- */
 .drawer{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,200,160,.13);background:rgba(255,255,255,.035)}
@@ -125,7 +132,7 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
   <header>
     <div class="kicker">紫荆山路62号 · 东大街站</div>
     <h1>今天在<em>兴达国贸</em>吃什么</h1>
-    <div class="sub">转一下，别再纠结。附近 100–900 米，走路就到。</div>
+    <div class="sub">转一下，别再纠结。2 公里内 30+ 家，全是单人份的小店。</div>
   </header>
 
   <div class="stage" id="stage">
@@ -160,9 +167,9 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
 
   <div class="btns">
     <button class="btn" id="again">再转一次</button>
-    <button class="btn" id="mode">只面条</button>
     <button class="btn ghost" id="reset">全部</button>
   </div>
+  <div class="chips" id="chips"></div>
 
   <div class="drawer" id="drawer">
     <div class="head" id="drawerHead">
@@ -174,7 +181,7 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
   </div>
 
   <footer>
-    吃饭时间 10:30–14:00 / 17:00–21:30<br>
+    只收一人份：面、粉、小吃、盖饭、早餐，没有大盘菜<br>
     铺面换手快，出门前扫一眼有没有营业
   </footer>
 </div>
@@ -188,6 +195,7 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
    距离基于公开的写字楼周边配套清单，为直线距离，供参考
    ============================================================ */
 const PLACES = [
+  /* ---------- 300 米内：楼下这一圈 ---------- */
   {n:"友来吃面",            d:"西北风味面馆，汤头厚，出餐快",           m:25,  t:"面", walk:"1 分钟内"},
   {n:"稻米香中式快餐",      d:"盖浇饭，荤素搭配，打工人日常",           m:33,  t:"盖饭", walk:"1 分钟内"},
   {n:"四方集市 · 老四川面条店", d:"重庆小面、担担面那一挂，麻辣",       m:62,  t:"面", walk:"1 分钟"},
@@ -206,7 +214,29 @@ const PLACES = [
   {n:"刘记面馆（法院东街）", d:"老街坊的面馆，分量实在",                m:148, t:"面", walk:"2 分钟"},
   {n:"鲜炒鸡 · 锅包肉",     d:"炒鸡大盘，锅包肉酸甜",                   m:162, t:"硬菜", walk:"2–3 分钟"},
   {n:"牛小屯低脂菠萝牛腩饭", d:"郑州新世界店，减脂也能吃饱",            m:163, t:"盖饭", walk:"2–3 分钟"},
-  {n:"赵记无极麻辣烫",      d:"自选麻辣烫，按斤称",                     m:163, t:"辣", walk:"2–3 分钟"}
+  {n:"赵记无极麻辣烫",      d:"自选麻辣烫，按斤称",                     m:163, t:"辣", walk:"2–3 分钟"},
+
+  /* ---------- 300–800 米：方圆几条街 ---------- */
+  {n:"方中山胡辣汤（紫荆山路）", d:"郑州胡辣汤名店，配油馍头。只有早午市", m:300, t:"早餐", walk:"4 分钟", from:"紫荆山路 × 顺河路"},
+  {n:"老蔡记蒸饺（德化街）", d:"郑州老字号蒸饺，一笼十来个，一人正好",   m:900, t:"小吃", walk:"12 分钟", from:"二七广场德化街"},
+  {n:"合记烩面（德化街）",   d:"羊肉烩面老字号，小碗就是一个人的量",     m:900, t:"面", walk:"12 分钟", from:"二七广场德化街"},
+  {n:"葛记焖饼（德化街）",   d:"饼丝焖得入味，一锅一人吃",               m:900, t:"小吃", walk:"12 分钟", from:"二七广场德化街"},
+  {n:"德化街二七美食广场",   d:"几十家档口，单份随便点，挑花了眼",       m:900, t:"小吃", walk:"12 分钟", from:"二七广场西北角"},
+  {n:"管城城隍庙周边小馆",   d:"老城区苍蝇馆子，面条汤水为主，便宜",     m:300, t:"面", walk:"4 分钟", from:"商城路 × 管城街"},
+
+  /* ---------- 800–1500 米：走过来也挺值 ---------- */
+  {n:"方中山胡辣汤（顺河路）", d:"总店，营业到下午一点半，去早不排长队", m:900, t:"早餐", walk:"12 分钟", from:"紫荆山路 × 顺河路"},
+  {n:"萧记三鲜烩面（郑汴路）", d:"郑州烩面代表，三鲜汤头清",             m:1000, t:"面", walk:"13 分钟", from:"郑汴路 × 货站北街"},
+  {n:"马豫兴桶子鸡（市区店）", d:"桶子鸡按只卖，半只也卖，称重打包",     m:1300, t:"小吃", walk:"17 分钟", from:"老字号分店"},
+  {n:"人民路沿线小馆",       d:"一条街上全是快餐面馆，随便挑一家",       m:1300, t:"盖饭", walk:"17 分钟", from:"人民路"},
+  {n:"阜民里街区小吃",       d:"老巷子改造的小吃街区，饮品甜点多",       m:1100, t:"小吃", walk:"14 分钟", from:"清华园路一带"},
+
+  /* ---------- 1500–2000 米：坐一站地铁的事 ---------- */
+  {n:"清宴逍遥镇胡辣汤",     d:"全天候早餐铺，油馍头 + 两掺",           m:1600, t:"早餐", walk:"20 分钟", from:"红专路 × 经一路"},
+  {n:"二七广场商圈快餐",     d:"商场里的一人食选项，米饭面食都有",       m:1000, t:"盖饭", walk:"13 分钟", from:"二七广场"},
+  {n:"大卫城负一层美食区",   d:"档口式，单人份、单人价，选择最多",       m:1200, t:"盖饭", walk:"16 分钟", from:"丹尼斯大卫城"},
+  {n:"紫荆山商圈面馆群",     d:"紫荆山公园一带，面馆快餐密集",           m:1500, t:"面", walk:"20 分钟", from:"紫荆山公园周边"},
+  {n:"心怡路小吃街",         d:"河南本地小吃一条街，晚上更热闹",         m:1900, t:"小吃", walk:"25 分钟", from:"金水区心怡路"}
 ];
 
 const TYPES = {
@@ -215,8 +245,16 @@ const TYPES = {
   "小吃": {bg:"#e8b45e", fg:"#2a1a06"},
   "辣":   {bg:"#d4503f", fg:"#fff0e6"},
   "炒菜": {bg:"#c9663f", fg:"#fff0e6"},
-  "硬菜": {bg:"#b8423a", fg:"#ffefe6"}
+  "硬菜": {bg:"#b8423a", fg:"#ffefe6"},
+  "早餐": {bg:"#c9a227", fg:"#2b1f00"}
 };
+const GROUPS = [
+  {k:null,  label:"全部"},
+  {k:"near",label:"500 米内", test:p => p.m <= 500},
+  {k:"walk",label:"走路可达", test:p => p.m <= 1500},
+  {k:"solo",label:"一人食",   test:p => p.solo !== false && p.m <= 2000},
+  {k:"面",  label:"只面条",   test:p => p.t === "面"}
+];
 const ALT = [ "#e8b45e", "#d4503f", "#f0a05a", "#b8423a" ];
 
 const canvas = document.getElementById("wheel");
@@ -380,7 +418,7 @@ function reveal(i){
   el.classList.add("hit");
   document.getElementById("rName").textContent = p.n;
   document.getElementById("rExtra").innerHTML =
-    `<div class="r-meta">${p.d}</div><div class="r-walk">走路约 ${p.walk} · 直线 ${p.m} 米</div>`;
+    `<div class="r-meta">${p.d}</div><div class="r-walk">${p.walk} · 直线约 ${p.m} 米${p.from ? " · " + p.from : ""}</div>`;
   el.classList.remove("pop");
   void el.offsetWidth;
   el.classList.add("pop");
@@ -394,11 +432,12 @@ function vibrate(pattern){
 }
 
 /* ---------- 候选池切换 ---------- */
-function setFilter(f){
-  filter = f;
-  pool = f ? items.filter(x => x.t === f) : items.slice();
-  document.getElementById("mode").classList.toggle("on", !!f);
-  document.getElementById("mode").textContent = f ? "只面条 ✓" : "只面条";
+function setFilter(key){
+  filter = key || null;
+  const g = GROUPS.find(x => x.k === filter) || GROUPS[0];
+  pool = items.filter(g.test);
+  if (!pool.length) pool = items.slice();
+  renderChips();
   angle = normalize(angle);
   draw();
   renderList();
@@ -406,8 +445,27 @@ function setFilter(f){
   el.classList.add("r-idle");
   el.classList.remove("hit");
   document.getElementById("rName").textContent =
-    f ? `已切到「${f}」，共 ${pool.length} 家` : "点中间那个「开始」";
+    filter ? `${g.label} · ${pool.length} 家，转吧` : "点中间那个「开始」";
   document.getElementById("rExtra").innerHTML = "";
+}
+
+function renderChips(){
+  const box = document.getElementById("chips");
+  if (!box) return;
+  box.innerHTML = GROUPS.map(g => {
+    const n = items.filter(g.test).length;
+    return `<button class="chip${(!filter && !g.k) || filter === g.k ? " on" : ""}" data-k="${g.k || ""}">${g.label}<small>${n}</small></button>`;
+  }).join("");
+}
+function bindChips(){
+  const box = document.getElementById("chips");
+  if (!box || box.dataset.bound) return;
+  box.dataset.bound = "1";
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    setFilter(b.dataset.k || null);
+  });
 }
 
 /* ---------- 列表 ---------- */
@@ -415,7 +473,7 @@ function renderList(){
   const box = document.getElementById("list");
   const groups = {};
   pool.forEach(p => { (groups[p.t] = groups[p.t] || []).push(p); });
-  const order = ["面","盖饭","小吃","辣","炒菜","硬菜"];
+  const order = ["面","盖饭","小吃","辣","早餐","炒菜","硬菜"];
   let html = "";
   order.forEach(t => {
     if (!groups[t]) return;
@@ -423,7 +481,7 @@ function renderList(){
     groups[t].sort((a,b) => a.m - b.m).forEach(p => {
       html += `<div class="item">
         <i style="background:${(TYPES[t]||{}).bg||'#e8b45e'}"></i>
-        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">${p.walk}</div></div>
+        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">${p.walk}${p.from ? " · " + p.from : ""}</div></div>
         <div class="dl">${p.m}m</div>
       </div>`;
     });
@@ -439,7 +497,6 @@ document.getElementById("stage").addEventListener("click", e => {
   if (e.target.closest(".hub")) return;
   spin();
 });
-document.getElementById("mode").addEventListener("click", () => setFilter(filter ? null : "面"));
 document.getElementById("reset").addEventListener("click", () => setFilter(null));
 
 const drawer = document.getElementById("drawer");
@@ -454,6 +511,8 @@ window.addEventListener("load", () => {
   setTimeout(() => { if (!spinning) { angle -= .001; draw(); } }, 400);
 });
 
+bindChips();
+renderChips();
 draw();
 renderList();
 </script>
