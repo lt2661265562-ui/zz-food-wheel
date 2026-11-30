@@ -339,29 +339,37 @@ function spin(){
   // 随机偏一点，别每次正中心
   delta += (Math.random() - .5) * step * 0.62;
 
-  const start = angle, dur = 4600, t0 = performance.now();
+  const start = angle, dur = 4600;
   const easeOut = t => 1 - Math.pow(1 - t, 3.6);
+  const finalAngle = normalize(start + delta);
 
-  function frame(now){
-    let t = Math.min(1, (now - t0) / dur);
+  function finish(){
+    if (!spinning) return;
+    angle = finalAngle;
+    // 用几何判定兜底，防止边界误差
+    if (indexAtPointer() !== winner){
+      angle = normalize(POINTER - winner * step - step / 2);
+    }
+    draw();
+    spinning = false;
+    document.body.classList.remove("spinning");
+    clearTimeout(rafId);
+    reveal(winner);
+  }
+
+  // 用时间戳推进，页面在后台（requestAnimationFrame 被挂起）时也能结束
+  const t0 = Date.now();
+  function frame(){
+    if (!spinning) return;
+    const t = Math.min(1, (Date.now() - t0) / dur);
     angle = start + delta * easeOut(t);
     draw();
     if (t < 1){ rafId = requestAnimationFrame(frame); }
-    else {
-      angle = normalize(angle);
-      // 用几何判定兜底，防止边界误差
-      let idx = indexAtPointer();
-      if (idx !== winner){
-        // 微调到正确扇区
-        angle = normalize(POINTER - winner * step - step / 2);
-      }
-      draw();
-      spinning = false;
-      document.body.classList.remove("spinning");
-      reveal(winner);
-    }
+    else { finish(); }
   }
   rafId = requestAnimationFrame(frame);
+  // 兜底：无论 rAF 是否被挂起，到点必定结束
+  setTimeout(finish, dur + 220);
 }
 
 function reveal(i){
