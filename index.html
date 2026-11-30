@@ -248,8 +248,9 @@ const TYPES = {
   "硬菜": {bg:"#b8423a", fg:"#ffefe6"},
   "早餐": {bg:"#c9a227", fg:"#2b1f00"}
 };
+const ALL = {k:"", label:"全部", test:p => true};
 const GROUPS = [
-  {k:null,  label:"全部"},
+  ALL,
   {k:"near",label:"500 米内", test:p => p.m <= 500},
   {k:"walk",label:"走路可达", test:p => p.m <= 1500},
   {k:"solo",label:"一人食",   test:p => p.solo !== false && p.m <= 2000},
@@ -434,7 +435,7 @@ function vibrate(pattern){
 /* ---------- 候选池切换 ---------- */
 function setFilter(key){
   filter = key || null;
-  const g = GROUPS.find(x => x.k === filter) || GROUPS[0];
+  const g = GROUPS.find(x => x.k === filter) || ALL;
   pool = items.filter(g.test);
   if (!pool.length) pool = items.slice();
   renderChips();
@@ -454,7 +455,7 @@ function renderChips(){
   if (!box) return;
   box.innerHTML = GROUPS.map(g => {
     const n = items.filter(g.test).length;
-    return `<button class="chip${(!filter && !g.k) || filter === g.k ? " on" : ""}" data-k="${g.k || ""}">${g.label}<small>${n}</small></button>`;
+    return `<button class="chip${(!filter && g.k === "") || filter === g.k ? " on" : ""}" data-k="${g.k}">${g.label}<small>${n}</small></button>`;
   }).join("");
 }
 function bindChips(){
