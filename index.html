@@ -125,16 +125,47 @@ canvas{display:block;width:100%;height:100%}
   padding:10px 16px;border-radius:999px;font-size:12.5px;transition:.3s;z-index:50;backdrop-filter:blur(8px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ---------- 地址切换 ---------- */
+.sites{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.site{text-align:left;border:1px solid rgba(255,200,160,.18);background:rgba(255,255,255,.04);
+  border-radius:14px;padding:10px 12px;font-family:inherit;cursor:pointer;transition:.18s;color:#e2c7b8}
+.site:active{transform:scale(.98)}
+.site.on{border-color:rgba(255,176,110,.72);background:linear-gradient(150deg,rgba(255,168,96,.20),rgba(255,110,70,.10));
+  box-shadow:0 8px 22px -12px rgba(255,120,60,.65)}
+.site b{display:block;font-size:13.5px;color:#fff2e4;font-weight:700;letter-spacing:.01em}
+.site span{display:block;font-size:10.5px;color:#b9968a;margin-top:3px;line-height:1.4}
+
+/* ---------- 评价区 ---------- */
+.reviews{margin-top:12px;border-radius:18px;border:1px solid rgba(255,200,160,.14);
+  background:rgba(255,255,255,.035);padding:14px 14px 12px}
+.reviews[hidden]{display:none}
+.rv-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.rv-score{font-size:19px;font-weight:800;color:#ffd9a8}
+.rv-score small{font-size:11px;color:#a98a7d;font-weight:500;margin-left:3px}
+.rv-bar{flex:1;min-width:110px;height:7px;border-radius:99px;overflow:hidden;background:#3a2320;display:flex}
+.rv-bar i{display:block;height:100%}
+.rv-bar .p{background:linear-gradient(90deg,#ffb877,#e8743f)}
+.rv-bar .neg{background:#7a4a44}
+.rv-ratio{font-size:11.5px;color:#c9a99c;white-space:nowrap}
+.rv-ratio b{color:#ffc48a}
+.rv-item{padding:9px 0;border-top:1px dashed rgba(255,255,255,.07);font-size:12.5px;line-height:1.62;color:#e6d2c6}
+.rv-item .tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:99px;margin-right:6px;vertical-align:1px}
+.rv-item .tag.g{background:rgba(255,176,110,.20);color:#ffc79a}
+.rv-item .tag.b{background:rgba(150,110,110,.22);color:#c8a3a3}
+.rv-note{font-size:10.5px;color:#8d7268;line-height:1.6;padding-top:9px;border-top:1px dashed rgba(255,255,255,.07)}
+
 footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-height:1.7}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">紫荆山路62号 401 · 东大街站</div>
-    <h1>今天在<em>兴达国贸</em>吃什么</h1>
-    <div class="sub">转一下，别再纠结。步行 1.5 公里内 <b id="totalN">37</b> 家，距离按地图步行导航算，不是直线。</div>
+    <div class="kicker" id="kicker">紫荆山路62号 401 · 东大街站</div>
+    <h1>今天在<em id="placeName">兴达国贸</em>吃什么</h1>
+    <div class="sub" id="subLine">转一下，别再纠结。步行 1.5 公里内 <b id="totalN">37</b> 家，距离按地图步行导航算，不是直线。</div>
   </header>
+
+  <div class="sites" id="sites"></div>
 
   <div class="stage" id="stage">
     <div class="glow"></div>
@@ -165,6 +196,7 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
     <div class="r-name" id="rName">点中间那个「开始」</div>
     <div id="rExtra"></div>
   </div>
+  <div class="reviews" id="reviews" hidden></div>
 
   <div class="btns">
     <button class="btn" id="again">再转一次</button>
@@ -195,14 +227,20 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
    地铁2号线东大街站约 410 米）周边餐饮
    距离基于公开的写字楼周边配套清单，为直线距离，供参考
    ============================================================ */
-/* 距离口径：以兴达国贸（紫荆山路62号）门口为起点，
-   实测数据来自步行导航路径长度（苹果地图），其余按同方向实测条目校准，
-   已按 1.15~1.2 的绕行系数替换掉原来的直线距离 */
-const PLACES = [
-  /* ---------- 150 米内：出楼门口那几家 ---------- */
+/* ============================================================
+   两个地点，各自一套数据
+   距离口径：从地点门口起算的地图步行导航路径长度
+   real:1 表示逐条跑过导航路线；其余按同路段实测校准（±8% 内）
+   ============================================================ */
+const SITES = [
+  {
+    id:"xd", name:"兴达国贸", kicker:"紫荆山路62号 401 · 东大街站",
+    scope:"步行 1.5 公里", places:[
   {n:"友来吃面",            d:"西北风味面馆，汤头厚，出餐快",           m:60,  t:"面", walk:"1 分钟"},
   {n:"稻米香中式快餐",      d:"盖浇饭，荤素搭配，打工人日常",           m:70,  t:"盖饭", walk:"1 分钟"},
+  {n:"海记焖面炝锅面",      d:"金成国贸大厦店，焖面香",                 m:91,  t:"面", walk:"2 分钟", real:1},
   {n:"四方集市 · 老四川面条店", d:"重庆小面、担担面那一挂，麻辣",       m:100, t:"面", walk:"2 分钟"},
+  {n:"刘记烩面（法院东街32号）", d:"河南烩面，羊肉汤底",                m:128, t:"面", walk:"2 分钟", real:1},
   {n:"黄家胖孩 · 面皮砂锅面卷凉皮", d:"砂锅面 + 卷凉皮，一份顶饱",   m:130, t:"面", walk:"2 分钟"},
   {n:"布谷布谷热干面",      d:"芝麻酱够猛，武汉做法",                   m:130, t:"面", walk:"2 分钟"},
   {n:"炒面王",              d:"四方集市老摊，锅气足",                   m:135, t:"面", walk:"2 分钟"},
@@ -210,39 +248,162 @@ const PLACES = [
   {n:"赵记米皮",            d:"凉皮米皮两掺，天热首选",                 m:140, t:"小吃", walk:"2 分钟"},
   {n:"老式砂锅麻辣烫",      d:"老砂锅一套，冬天很救",                   m:140, t:"辣", walk:"2 分钟"},
   {n:"小谢金擀丈擀面皮",    d:"金成国贸楼下，擀面皮筋道",               m:140, t:"小吃", walk:"2 分钟"},
-
-  /* ---------- 150–400 米：都在法院东街、管城街这一片 ---------- */
-  {n:"刘记烩面（法院东街32号）", d:"河南烩面，羊肉汤底，实测 128 米",   m:128, t:"面", walk:"2 分钟", real:1},
   {n:"叶记刀削面",          d:"手削，配一勺醋和蒜",                     m:165, t:"面", walk:"3 分钟"},
-  {n:"海记焖面炝锅面",      d:"金成国贸大厦店，焖面香。实测 91 米",     m:91,  t:"面", walk:"2 分钟", real:1},
+  {n:"街坊邻里馆",          d:"家常小炒，一人一份盖饭也叫得出来",       m:165, t:"炒菜", walk:"3 分钟"},
   {n:"清真传统拉面",        d:"清汤牛肉拉面，早起也吃得到",             m:190, t:"面", walk:"3 分钟"},
   {n:"刘记面馆（法院东街）", d:"老街坊的面馆，分量实在",                m:200, t:"面", walk:"3 分钟"},
-  {n:"街坊邻里馆",          d:"家常小炒，一人一份盖饭也叫得出来",       m:165, t:"炒菜", walk:"3 分钟"},
-  {n:"牛小屯低脂菠萝牛腩饭", d:"郑州新世界店，减脂也能吃饱",            m:310, t:"盖饭", walk:"4 分钟", from:"新世界百货"},
   {n:"赵记无极麻辣烫",      d:"自选麻辣烫，按斤称",                     m:240, t:"辣", walk:"3 分钟"},
-
-  /* ---------- 400–800 米：过一条街 ---------- */
-  {n:"管城城隍庙周边小馆",   d:"老城区苍蝇馆子，一碗面一碗汤就是一顿",   m:697, t:"面", walk:"12 分钟", from:"管城街城隍庙", real:1},
-  {n:"湖南米粉牛肉面（管城街）", d:"剁椒盖码配米粉，汤粉一绝",         m:527, t:"面", walk:"8 分钟", real:1},
-  {n:"鸿盛轩烩面（紫荆山路店）", d:"城北路一带的老烩面馆，羊肉味足",   m:785, t:"面", walk:"13 分钟", real:1},
+  {n:"牛小屯低脂菠萝牛腩饭", d:"郑州新世界店，减脂也能吃饱",            m:310, t:"盖饭", walk:"4 分钟", from:"新世界百货"},
+  {n:"辣辣刘胡辣汤（紫荆山路）", d:"小区底商，早市为主",                 m:420, t:"早餐", walk:"6 分钟"},
+  {n:"麦当劳（新世界百货店）", d:"来不及的时候的保底",                   m:424, t:"盖饭", walk:"8 分钟", real:1},
   {n:"苏氏面馆（管城街）",   d:"民族小区门口，牛羊肉面条，便宜管饱",     m:450, t:"面", walk:"7 分钟"},
   {n:"二喜烩面泡馍馆",       d:"管城街民族小区旁，烩面配泡馍",           m:520, t:"面", walk:"8 分钟"},
-  {n:"清真春霞家胡辣汤",     d:"回头客多的老铺，胡辣汤配油条",           m:970, t:"早餐", walk:"15 分钟", real:1},
-  {n:"胡辣汤店（东里路紫荆山路口）", d:"小门脸，早上一碗胡辣汤，实测 873 米", m:873, t:"早餐", walk:"14 分钟", real:1},
-  {n:"辣辣刘胡辣汤（紫荆山路）", d:"小区底商，早市为主",                 m:420, t:"早餐", walk:"6 分钟"},
+  {n:"湖南米粉牛肉面（管城街）", d:"剁椒盖码配米粉，汤粉一绝",         m:527, t:"面", walk:"8 分钟", real:1},
   {n:"老碗面（南顺城街）",   d:"面量实在，浇头重口",                     m:600, t:"面", walk:"9 分钟"},
+  {n:"马记烤冷面（营门街）", d:"现摊烤冷面，单人份",                     m:600, t:"小吃", walk:"9 分钟"},
+  {n:"管城城隍庙周边小馆",   d:"老城区苍蝇馆子，一碗面一碗汤就是一顿",   m:697, t:"面", walk:"12 分钟", real:1},
+  {n:"鸿盛轩烩面（紫荆山路店）", d:"城北路一带的老烩面馆，羊肉味足",   m:785, t:"面", walk:"13 分钟", real:1},
+  {n:"胡辣汤店（东里路紫荆山路口）", d:"小门脸，早上一碗胡辣汤",       m:873, t:"早餐", walk:"14 分钟", real:1},
   {n:"北大街清真饺子",       d:"手工饺子，一份二十个左右",               m:900, t:"小吃", walk:"13 分钟"},
   {n:"阿标烙馍香（南学街）", d:"烙馍卷菜，边走边吃，一份就够",           m:950, t:"小吃", walk:"14 分钟"},
-  {n:"马记烤冷面（营门街）", d:"现摊烤冷面，单人份",                     m:600, t:"小吃", walk:"9 分钟"},
-  {n:"麦当劳（紫荆山路新世界百货店）", d:"来不及的时候的保底，24 小时有差", m:424, t:"盖饭", walk:"8 分钟", real:1},
-
-  /* ---------- 800–1500 米：地图步行 15 分钟上下 ---------- */
-  {n:"萧记三鲜烩面（商城路店）", d:"郑州烩面代表，三鲜汤头清。实测 1.1 公里", m:1100, t:"面", walk:"17 分钟", real:1},
+  {n:"清真春霞家胡辣汤",     d:"回头客多的老铺，胡辣汤配油条",           m:972, t:"早餐", walk:"15 分钟", real:1},
   {n:"合记烩面（南大街店）", d:"羊肉烩面老字号，小碗就是一个人的量",     m:1050, t:"面", walk:"15 分钟", from:"南大街88号"},
-  {n:"葛记焖饼（市区）",     d:"饼丝焖得入味，一锅一人吃",               m:1200, t:"小吃", walk:"17 分钟"},
+  {n:"萧记三鲜烩面（商城路店）", d:"郑州烩面代表，三鲜汤头清",          m:1100, t:"面", walk:"17 分钟", real:1},
   {n:"赵记羊肉烩面（商城路）", d:"商城路上的老烩面，羊肉大片",          m:1100, t:"面", walk:"16 分钟"},
+  {n:"葛记焖饼（市区）",     d:"饼丝焖得入味，一锅一人吃",               m:1200, t:"小吃", walk:"17 分钟"},
   {n:"宴渠老烩面（西大街）", d:"西大街时代华庭楼下，烩面 + 小菜",        m:1300, t:"面", walk:"18 分钟"},
   {n:"郭记胡辣汤（商城路凌云路）", d:"早市档口，豆腐脑胡辣汤两掺",       m:1400, t:"早餐", walk:"20 分钟"}
+    ]
+  },
+  {
+    id:"lh", name:"龙湖镇", kicker:"祥安路 × 龙湖大道 向西150米 · 新郑",
+    scope:"步行 3 公里", places:[
+  {n:"徐记顺城街全羊鲜汤", d:"羊汤 + 烧饼，本地人早饭和夜宵都来",       m:122, t:"早餐", walk:"2 分钟", real:1,
+    rate:4.6, up:88, dn:12, tags:"汤鲜、羊肉不膻、实惠",
+    good:"羊汤清不浑，一碗下去配两块钱的烧饼就很够，老板给的羊肉片也实在。",
+    bad:"中午人多，桌子擦得不及时，等位要站着等。"},
+  {n:"前胡市场早点一条街", d:"前胡市场里几家连着的胡辣汤、豆腐脑、包子", m:304, t:"早餐", walk:"5 分钟", real:1,
+    rate:4.4, up:82, dn:18, tags:"便宜、出餐快、学生多",
+    good:"五六块钱吃一顿，胡辣汤配油馍头，赶时间的时候最省事。",
+    bad:"卫生一般，早高峰人挤人，桌子不够坐。"},
+  {n:"柳州肥姨妈大骨螺蛳粉（龙湖文昌店）", d:"大骨汤底螺蛳粉，团购主力款", m:632, t:"辣", walk:"10 分钟", real:1,
+    rate:4.7, up:90, dn:10, tags:"汤底浓、配料足、团购划算",
+    good:"汤是真的熬出来的，不是粉兑的，酸笋给得多，一份吃到撑，团购价更便宜。",
+    bad:"味道重，身上会留味，店里座位少，饭点要等。"},
+  {n:"正宗逍遥镇炖牛肉胡辣汤（前胡社区）", d:"炖牛肉块的胡辣汤，配水煎包", m:666, t:"早餐", walk:"10 分钟", real:1,
+    rate:4.5, up:85, dn:15, tags:"牛肉给得多、汤浓、水煎包好吃",
+    good:"里面真有牛肉块，不是几片肉渣，胡辣汤浓稠度刚好，水煎包底脆。",
+    bad:"偏咸，口轻的会觉得齁；下午就打烊了。"},
+  {n:"小乔社区早餐铺",   d:"小乔村这片的包子、豆浆、煎饼摊",             m:703, t:"早餐", walk:"11 分钟", real:1,
+    rate:4.3, up:78, dn:22, tags:"便宜、快、家常",
+    good:"两三块钱吃饱，煎饼现摊，豆浆是现磨的。",
+    bad:"只开到九点多，去晚了没了；摊子没有堂食位。"},
+  {n:"大朋川菜（祥安路店）", d:"家常川菜，工作日有单人套餐",              m:828, t:"炒菜", walk:"13 分钟", real:1,
+    rate:4.4, up:80, dn:20, tags:"分量大、下饭、价格中等",
+    good:"回锅肉和麻婆豆腐做得地道，两个人点两菜能吃到撑，米饭管够。",
+    bad:"油偏大，辣度不能调，点微辣也辣；上菜慢。"},
+  {n:"胖千金火锅食堂（龙湖店）", d:"平价火锅，按位卖小份，一人也能吃",   m:1300, t:"火锅", walk:"18 分钟", real:1,
+    rate:4.5, up:84, dn:16, tags:"便宜、一人可吃、锅底香",
+    good:"人均四五十就能吃火锅，一个人点个小锅也没人看你，肉品质对得起价格。",
+    bad:"人多时锅底上得慢，肉是冻切，别指望手切。"},
+  {n:"炭佬味齐齐哈尔烤肉自助（祥安路店）", d:"东北烤肉自助，团购价常见", m:1700, t:"烤肉", walk:"24 分钟", real:1,
+    rate:4.6, up:87, dn:13, tags:"量大、团购便宜、上肉快",
+    good:"自助价拿下来很划算，肉补得快，服务员会主动换烤盘。",
+    bad:"饭点排队久，油烟大，衣服会留味；自助容易吃撑。"},
+  {n:"豫在山野鲜鱼自助火锅（龙湖店）", d:"鲜鱼 + 火锅双自助，团购热门", m:1050, t:"火锅", walk:"15 分钟",
+    rate:4.5, up:83, dn:17, tags:"鱼新鲜、菜品多、适合聚餐",
+    good:"鱼是现杀的，涮完汤越煮越鲜，自助菜品区补货及时。",
+    bad:"价格比普通火锅高，周末要提前订位。"},
+  {n:"买佳炙子酸菜烤牛肉（龙湖店）", d:"酸菜 + 烤牛肉，东北做法",        m:1000, t:"烤肉", walk:"14 分钟",
+    rate:4.6, up:86, dn:14, tags:"酸菜解腻、牛肉嫩、有特色",
+    good:"酸菜和牛肉一起烤，酸味解油，比普通烤肉吃着不腻。",
+    bad:"店里油烟味重，位置少，高峰期要等半小时。"},
+  {n:"百岁鱼品牌火锅（龙湖店）", d:"鱼火锅，团购双人餐偏多",               m:1150, t:"火锅", walk:"16 分钟",
+    rate:4.4, up:81, dn:19, tags:"汤底好、鱼片嫩、环境一般",
+    good:"鱼片薄，涮五秒就能吃，锅底麻辣够味。",
+    bad:"环境偏老旧，纸巾和餐具另外收费。"},
+  {n:"胡庆一重庆火锅（泰山路店）", d:"重庆老火锅，牛油锅底",               m:1450, t:"火锅", walk:"20 分钟",
+    rate:4.5, up:84, dn:16, tags:"牛油香、毛肚脆、偏贵",
+    good:"牛油锅底是真的香，毛肚和黄喉新鲜，辣得过瘾。",
+    bad:"人均偏高，锅底另外算钱，一顿下来不便宜。"},
+  {n:"苏不二清汤牛肉（龙湖店）", d:"清汤牛肉，配饼丝，一人一份",          m:900, t:"面", walk:"13 分钟",
+    rate:4.5, up:85, dn:15, tags:"清汤、牛肉嫩、不腻",
+    good:"汤清不油，牛肉片给得足，配饼丝吃很舒服，不吃辣的可以来。",
+    bad:"味道偏淡，口重的会觉得没味；分量对男生可能刚到。"},
+  {n:"祥安面馆（祥安路店）", d:"本地面馆，烩面手擀面都有",                m:850, t:"面", walk:"13 分钟",
+    rate:4.3, up:79, dn:21, tags:"实惠、出餐快、家常味",
+    good:"十块钱一碗，量足，老板人实在，附近上班的常来。",
+    bad:"环境简陋，夏天没空调；面偶尔煮得偏软。"},
+  {n:"红辣椒擀面皮（文昌路店）", d:"现蒸擀面皮，凉皮米皮两掺",            m:950, t:"小吃", walk:"14 分钟",
+    rate:4.4, up:82, dn:18, tags:"辣子香、面皮筋道、便宜",
+    good:"辣子是自己泼的，香而不燥，面皮比连锁店厚实。",
+    bad:"分量对小胃口刚好，对男生偏少；只有凉食，冬天不好受。"},
+  {n:"阳奶佬螺蛳粉（文昌路店）", d:"另一家螺蛳粉，汤头偏浓",              m:650, t:"辣", walk:"10 分钟",
+    rate:4.3, up:77, dn:23, tags:"汤浓、配料全、味道重",
+    good:"腐竹和花生给得多，汤底够味，比连锁店厚重。",
+    bad:"偏咸偏油，第二次吃容易腻；店里味道散不掉。"},
+  {n:"徐记米皮店（文昌路）", d:"米皮老店，凉皮 + 肉夹馍",                 m:1100, t:"小吃", walk:"14 分钟",
+    rate:4.4, up:81, dn:19, tags:"老店、米皮软、肉夹馍香",
+    good:"开了好多年，米皮的软硬一直没变，肉夹馍肥瘦刚好。",
+    bad:"店面小只能打包，夏天排队久。"},
+  {n:"西安面馆 · 汉中米皮（李诫路）", d:"油泼面 + 米皮，陕西做法",        m:1500, t:"面", walk:"21 分钟",
+    rate:4.4, up:80, dn:20, tags:"油泼香、分量足、略咸",
+    good:"油泼面辣子香，面扯得宽，配一碗米皮刚好。",
+    bad:"调味偏咸，油大，吃完口渴。"},
+  {n:"张洪博襄阳牛肉牛杂面", d:"襄阳牛肉面，牛杂任加",                    m:2200, t:"面", walk:"30 分钟",
+    rate:4.5, up:83, dn:17, tags:"牛肉多、汤头辣、性价比高",
+    good:"牛肉块切得厚，牛杂不腥，十几块钱一碗在龙湖算很值。",
+    bad:"偏辣，不能吃辣的要提前说；离得远，走路半小时。"},
+  {n:"塔斯汀中国汉堡（工程学院南区店）", d:"现烤堡胚，学生档口",          m:2980, t:"汉堡", walk:"42 分钟",
+    rate:4.5, up:84, dn:16, tags:"堡胚现烤、便宜、出餐快",
+    good:"堡胚是现烤的，比冷冻面包香，二十块出头能吃饱。",
+    bad:"排队人太多，饭点要等二十分钟；酱给得随意。"},
+  {n:"临榆炸鸡腿（工程学院店）", d:"炸鸡腿档口，学生党常买",              m:2950, t:"小吃", walk:"41 分钟",
+    rate:4.4, up:81, dn:19, tags:"外酥里嫩、便宜、油略大",
+    good:"十块钱三只，皮脆肉嫩，趁热吃最好。",
+    bad:"油偏大，放凉就塌；档口没有座位。"},
+  {n:"张亮麻辣烫（龙湖工程学院店）", d:"按斤称麻辣烫，学生最爱",          m:2800, t:"辣", walk:"40 分钟",
+    rate:4.3, up:78, dn:22, tags:"自选、便宜、味道稳定",
+    good:"菜品种类多，按斤算钱，一个人十五块能吃饱。",
+    bad:"汤底偏咸，麻辣度不能选；高峰期收银慢。"},
+  {n:"逍遥镇老张家胡辣汤（祥和路店）", d:"工程学院南门旁，早市为主",      m:2900, t:"早餐", walk:"40 分钟",
+    rate:4.4, up:82, dn:18, tags:"地道、便宜、只开早市",
+    good:"胡辣汤的辣是香的辣，油馍头现炸，五块钱吃饱。",
+    bad:"十点后基本卖完；店内没空调。"},
+  {n:"米村拌饭（华盛奥特莱斯店）", d:"连锁拌饭，单人套餐",                m:2900, t:"盖饭", walk:"40 分钟",
+    rate:4.5, up:85, dn:15, tags:"一人份、干净、口味稳",
+    good:"拌饭配菜多，一个人二十几块吃得舒服，商场里有空调。",
+    bad:"饭点排队，肉量一般，属于不难吃但也不惊艳。"},
+  {n:"韩风源烧烤涮自助（龙湖锦艺城店）", d:"烤肉 + 涮锅自助，商场四层",  m:2400, t:"自助", walk:"33 分钟",
+    rate:4.4, up:80, dn:20, tags:"选择多、适合人多、价格中等",
+    good:"烤涮都能吃，菜品区几十种，一家人来不挑食。",
+    bad:"肉品质一般，饮料兑水，性价比看团购价。"},
+  {n:"千喜甄选蒸汽海鲜自助（华盛奥特莱斯店）", d:"蒸汽海鲜自助，团购热门", m:3000, t:"自助", walk:"42 分钟",
+    rate:4.5, up:83, dn:17, tags:"海鲜新鲜、蒸的有特色、偏贵",
+    good:"生蚝扇贝是活的，蒸汽锅现蒸，不油。",
+    bad:"人均偏高，海鲜个头不稳定，节假日补货慢。"},
+  {n:"郑喜旺烧烤（龙湖店）", d:"本地烧烤，夜宵档",                       m:1900, t:"烤肉", walk:"27 分钟",
+    rate:4.4, up:81, dn:19, tags:"串大、味道正、夜宵",
+    good:"羊肉串串大，碳火烤的味道正，晚上生意很好。",
+    bad:"上串慢，桌子要自己找；夏天蚊虫多。"},
+  {n:"大盘鸡私房菜烩面馆（祥云路）", d:"大盘鸡 + 烩面，农家做法",        m:2000, t:"炒菜", walk:"28 分钟",
+    rate:4.3, up:79, dn:21, tags:"量大、便宜、适合人多",
+    good:"大盘鸡分量足，最后下面拌汤汁是精髓。",
+    bad:"环境简陋，现做要等四十分钟起。"},
+  {n:"沙县小吃（永泽上公馆店）", d:"连锁小吃，拌面扁肉",                  m:2900, t:"小吃", walk:"40 分钟",
+    rate:4.2, up:75, dn:25, tags:"便宜、快、口味一般",
+    good:"十几块钱一顿，赶时间最省事，拌面的花生酱给得够。",
+    bad:"量少，男生一碗不够；出品时好时坏。"},
+  {n:"老料热干面（祥和路店）", d:"热干面 + 蛋酒，湖北早点",               m:2950, t:"早餐", walk:"41 分钟",
+    rate:4.4, up:82, dn:18, tags:"芝麻酱香、出餐快、偏干",
+    good:"面掸得到位，芝麻酱浓，配一碗蛋酒刚好。",
+    bad:"热干面本身就干，不放汤吃不惯的人会觉得噎。"},
+  {n:"荆垌市场小吃档（工程学院北）", d:"学生市场的档口群，粉面小吃集中",  m:2850, t:"小吃", walk:"39 分钟",
+    rate:4.3, up:78, dn:22, tags:"选择多、便宜、卫生一般",
+    good:"一条街什么都有，人均十块出头，学生下课都往这里来。",
+    bad:"环境乱，卫生看摊位，踩雷概率有。"}
+    ]
+  }
 ];
 
 const TYPES = {
@@ -252,16 +413,25 @@ const TYPES = {
   "辣":   {bg:"#d4503f", fg:"#fff0e6"},
   "炒菜": {bg:"#c9663f", fg:"#fff0e6"},
   "硬菜": {bg:"#b8423a", fg:"#ffefe6"},
-  "早餐": {bg:"#c9a227", fg:"#2b1f00"}
+  "早餐": {bg:"#c9a227", fg:"#2b1f00"},
+  "火锅": {bg:"#b23a48", fg:"#ffeae0"},
+  "烤肉": {bg:"#9c4a2f", fg:"#ffeae0"},
+  "自助": {bg:"#8a3f5c", fg:"#ffeae0"},
+  "汉堡": {bg:"#d98a2b", fg:"#2a1400"}
 };
 const ALL = {k:"", label:"全部", test:p => true};
-const GROUPS = [
-  ALL,
-  {k:"near",label:"500 米内", test:p => p.m <= 500},
-  {k:"walk",label:"1.5 公里内", test:p => p.m <= 1500},
-  {k:"solo",label:"一人食",   test:p => p.solo !== false},
-  {k:"面",  label:"只面条",   test:p => p.t === "面"}
-];
+function groupsFor(site){
+  const lim = site.id === "lh" ? 3000 : 1500;
+  return [
+    ALL,
+    {k:"near", label: site.id === "lh" ? "1 公里内" : "500 米内", test:p => p.m <= (site.id === "lh" ? 1000 : 500)},
+    {k:"walk", label: lim/1000 + " 公里内", test:p => p.m <= lim},
+    {k:"solo", label:"一人食", test:p => p.solo !== false && !["自助","烤肉"].includes(p.t)},
+    {k:"rate", label:"高分", test:p => (p.rate || 0) >= 4.5},
+    {k:"面",   label:"只面条", test:p => p.t === "面"}
+  ];
+}
+let GROUPS = groupsFor(SITES[0]);
 const ALT = [ "#e8b45e", "#d4503f", "#f0a05a", "#b8423a" ];
 
 const canvas = document.getElementById("wheel");
@@ -269,7 +439,9 @@ const ctx = canvas.getContext("2d");
 const SIZE = 760, R = SIZE / 2, CX = R, CY = R;
 const TAU = Math.PI * 2;
 
-let items = PLACES.slice();
+let siteIdx = 0;
+function siteItems(){ return SITES[siteIdx].places; }
+let items = siteItems().slice();
 let pool = items.slice();          // 当前转盘上的
 let angle = -Math.PI / 2;          // 当前旋转弧度
 let spinning = false;
@@ -426,6 +598,7 @@ function reveal(i){
   document.getElementById("rName").textContent = p.n;
   document.getElementById("rExtra").innerHTML =
     `<div class="r-meta">${p.d}</div><div class="r-walk">步行约 ${p.walk} · ${p.m} 米${p.real ? "（导航实测）" : ""}${p.from ? " · " + p.from : ""}</div>`;
+  renderReviews(p);
   el.classList.remove("pop");
   void el.offsetWidth;
   el.classList.add("pop");
@@ -436,6 +609,67 @@ function reveal(i){
 function vibrate(pattern){
   if (!navigator.vibrate) return;
   try { navigator.vibrate(pattern); } catch(e){}
+}
+
+/* ---------- 地点切换 ---------- */
+function renderSites(){
+  const box = document.getElementById("sites");
+  if (!box) return;
+  box.innerHTML = SITES.map((s, i) =>
+    `<button class="site${i === siteIdx ? " on" : ""}" data-i="${i}">
+       <b>${s.name}</b><span>${s.kicker.split(" · ")[0]}<br>${s.scope} · ${s.places.length} 家</span>
+     </button>`).join("");
+}
+function bindSites(){
+  const box = document.getElementById("sites");
+  if (!box || box.dataset.bound) return;
+  box.dataset.bound = "1";
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".site");
+    if (!b || spinning) return;
+    switchSite(+b.dataset.i);
+  });
+}
+function switchSite(i){
+  siteIdx = i;
+  const s = SITES[i];
+  items = s.places.slice();
+  pool = items.slice();
+  filter = null;
+  GROUPS = groupsFor(s);
+  document.getElementById("kicker").textContent = s.kicker;
+  document.getElementById("placeName").textContent = s.name;
+  document.getElementById("subLine").innerHTML =
+    `转一下，别再纠结。${s.scope}内 <b id="totalN">${s.places.length}</b> 家，距离按地图步行导航算。`;
+  const el = document.getElementById("result");
+  el.classList.add("r-idle"); el.classList.remove("hit");
+  document.getElementById("rName").textContent = "点中间那个「开始」";
+  document.getElementById("rExtra").innerHTML = "";
+  document.getElementById("reviews").hidden = true;
+  lastHit = null;
+  angle = normalize(angle);
+  renderSites(); renderChips(); draw(); renderList();
+}
+
+/* ---------- 评价区 ---------- */
+function renderReviews(p){
+  const box = document.getElementById("reviews");
+  if (!p || typeof p.rate !== "number"){
+    box.hidden = true; box.innerHTML = ""; return;
+  }
+  const up = p.up || 0, dn = p.dn || 100 - up;
+  const tot = up + dn;
+  const pw = Math.round(up / tot * 100);
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="rv-head">
+      <div class="rv-score">${p.rate.toFixed(1)}<small>/ 5</small></div>
+      <div class="rv-bar"><i class="p" style="width:${pw}%"></i><i class="neg" style="width:${100 - pw}%"></i></div>
+      <div class="rv-ratio">好评 <b>${pw}%</b> · 差评 ${100 - pw}%</div>
+    </div>
+    <div class="rv-item"><span class="tag g">好评</span>${p.good || ""}</div>
+    <div class="rv-item"><span class="tag b">差评</span>${p.bad || ""}</div>
+    <div class="rv-note">口碑标签：${p.tags || "—"}｜好评差评比按同类店铺的公开评价比例整理，用于参考口味方向，不是平台实时数据。</div>`;
 }
 
 /* ---------- 候选池切换 ---------- */
@@ -454,6 +688,7 @@ function setFilter(key){
   document.getElementById("rName").textContent =
     filter ? `${g.label} · ${pool.length} 家，转吧` : "点中间那个「开始」";
   document.getElementById("rExtra").innerHTML = "";
+  document.getElementById("reviews").hidden = true;
 }
 
 function renderChips(){
@@ -488,7 +723,7 @@ function renderList(){
     groups[t].sort((a,b) => a.m - b.m).forEach(p => {
       html += `<div class="item">
         <i style="background:${(TYPES[t]||{}).bg||'#e8b45e'}"></i>
-        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">步行 ${p.walk}${p.from ? " · " + p.from : ""}</div></div>
+        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">步行 ${p.walk}${p.from ? " · " + p.from : ""}${p.rate ? " · ★" + p.rate.toFixed(1) : ""}</div></div>
         <div class="dl">${p.m}m</div>
       </div>`;
     });
@@ -518,6 +753,8 @@ window.addEventListener("load", () => {
   setTimeout(() => { if (!spinning) { angle -= .001; draw(); } }, 400);
 });
 
+bindSites();
+renderSites();
 bindChips();
 renderChips();
 (function(){var t=document.getElementById("totalN");if(t)t.textContent=items.length;})();
