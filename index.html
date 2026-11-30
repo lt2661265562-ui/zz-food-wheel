@@ -209,7 +209,7 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
     </div>
   </div>
 
-  <footer>
+  <footer id="footNote">
     从兴达国贸门口出发，按地图步行路线的实际距离<br>
     铺面换手快，出门前扫一眼有没有营业
   </footer>
@@ -637,6 +637,8 @@ function switchSite(i){
   document.getElementById("placeName").textContent = s.name;
   document.getElementById("subLine").innerHTML =
     `转一下，别再纠结。${s.scope}内 <b id="totalN">${s.places.length}</b> 家，距离按地图步行导航算。`;
+  const f = document.getElementById("footNote");
+  if (f) f.innerHTML = `从${s.name}门口出发，按地图步行路线的实际距离<br>铺面换手快，出门前扫一眼有没有营业`;
   const el = document.getElementById("result");
   el.classList.add("r-idle"); el.classList.remove("hit");
   document.getElementById("rName").textContent = "点中间那个「开始」";
