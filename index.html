@@ -1,20 +1,453 @@
-<!doctype html>
-<html lang="zh-Hans">
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04121f">
-<meta name="description" content="会发光的圣诞树，飘着雪，点一下还有圣诞歌">
-<title>圣诞树 · Snowland Cabin</title>
-<link rel="stylesheet" href="./style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12080a">
+<meta name="description" content="郑州兴达国贸（紫荆山路62号）附近吃什么——随机转盘">
+<title>兴达国贸 · 今天吃啥</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:#12080a;color:#f6ece6;overflow-x:hidden;
+  background-image:
+    radial-gradient(90vw 55vh at 50% -8%,rgba(255,138,90,.20),transparent 60%),
+    radial-gradient(70vw 45vh at 85% 105%,rgba(214,58,50,.16),transparent 65%),
+    radial-gradient(60vw 40vh at 5% 70%,rgba(255,196,92,.08),transparent 65%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 26px)}
+
+/* ---------- header ---------- */
+header{text-align:center;margin-bottom:6px}
+.kicker{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.18em;color:#ffb08a;opacity:.9}
+.kicker::before,.kicker::after{content:"";width:22px;height:1px;background:linear-gradient(90deg,transparent,#ffb08a)}
+.kicker::after{background:linear-gradient(90deg,#ffb08a,transparent)}
+h1{font-size:23px;margin:8px 0 2px;letter-spacing:.02em;font-weight:700}
+h1 em{font-style:normal;background:linear-gradient(92deg,#ffd28a,#ff7a45 55%,#ff4d6d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:#c9a99c;margin-top:5px;line-height:1.5}
+
+/* ---------- wheel ---------- */
+.stage{position:relative;margin:16px auto 0;width:100%;max-width:360px;aspect-ratio:1/1}
+.stage::before{
+  content:"";position:absolute;inset:-14px;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(255,170,110,.30),rgba(255,80,90,.10),rgba(255,200,120,.28),rgba(255,170,110,.30));
+  filter:blur(16px);opacity:.75;animation:breathe 5s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{opacity:.5;transform:scale(.985)}50%{opacity:.9;transform:scale(1.015)}}
+.ring{position:absolute;inset:0;border-radius:50%;padding:7px;
+  background:linear-gradient(150deg,#ffcf8b,#b9673a 35%,#5a2b18 60%,#ffb775);
+  box-shadow:0 18px 46px -14px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.14);}
+.ring-in{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#1a0d0c;
+  box-shadow:inset 0 0 22px rgba(0,0,0,.75)}
+canvas{display:block;width:100%;height:100%}
+.dots{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+
+/* pointer */
+.pointer{position:absolute;top:-13px;left:50%;transform:translateX(-50%);z-index:6;
+  filter:drop-shadow(0 5px 10px rgba(0,0,0,.6))}
+.pointer svg{display:block}
+
+/* hub */
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;
+  width:29%;aspect-ratio:1/1;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:radial-gradient(circle at 34% 28%,#fff6e6,#ffc98a 38%,#e8743f 72%,#a63b1d);
+  box-shadow:0 8px 20px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.45),inset 0 -6px 14px rgba(120,40,10,.5);
+  color:#3a1206;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:transform .12s ease;font-family:inherit}
+.hub:active{transform:translate(-50%,-50%) scale(.94)}
+.hub b{font-size:clamp(15px,4.6vw,19px);letter-spacing:.06em;font-weight:800;line-height:1}
+.hub span{font-size:9px;letter-spacing:.16em;opacity:.62;margin-top:4px}
+.spinning .hub b{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+
+/* ---------- result ---------- */
+.result{position:relative;margin:22px auto 0;border-radius:20px;padding:18px 16px 16px;text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
+  border:1px solid rgba(255,205,160,.18);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.9);
+  min-height:112px;display:flex;flex-direction:column;justify-content:center;
+  transition:border-color .3s,box-shadow .3s}
+.result.hit{border-color:rgba(255,178,110,.55);box-shadow:0 16px 40px -16px rgba(255,110,60,.45)}
+.r-label{font-size:10.5px;letter-spacing:.22em;color:#e0a98c;opacity:.85}
+.r-name{font-size:clamp(23px,7.2vw,30px);font-weight:800;margin:6px 0 4px;line-height:1.24;
+  background:linear-gradient(92deg,#fff3df,#ffc48a 60%,#ff8d5a);-webkit-background-clip:text;background-clip:text;color:transparent;
+  word-break:break-all}
+.r-meta{font-size:12.5px;color:#d9bbad;line-height:1.55}
+.r-walk{display:inline-block;margin-top:7px;font-size:11px;color:#0e0b0a;background:#ffcf9a;border-radius:999px;padding:3px 10px;font-weight:600}
+.r-idle .r-name{background:none;color:#e5c8b8;-webkit-text-fill-color:#e5c8b8;font-size:19px;font-weight:600}
+.result.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{0%{transform:scale(.94);opacity:.4}100%{transform:scale(1);opacity:1}}
+
+/* ---------- controls ---------- */
+.btns{display:flex;gap:9px;margin-top:12px}
+.btn{flex:1;border:1px solid rgba(255,200,160,.22);background:rgba(255,255,255,.055);color:#f3ddd0;
+  border-radius:13px;padding:12px 10px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .1s,background .2s,border-color .2s}
+.btn:active{transform:scale(.97);background:rgba(255,255,255,.1)}
+.btn.on{border-color:rgba(255,170,110,.65);background:rgba(255,150,90,.18);color:#ffd9b8}
+.btn.ghost{flex:0 0 auto;padding-left:15px;padding-right:15px;font-weight:500;color:#c8a899}
+
+/* ---------- panel ---------- */
+.drawer{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,200,160,.13);background:rgba(255,255,255,.035)}
+.head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;cursor:pointer;user-select:none}
+.head h2{font-size:13px;margin:0;font-weight:600;letter-spacing:.03em;color:#f0d9cb}
+.head span{font-size:11.5px;color:#b3948a;transition:transform .25s}
+.drawer.open .head span{transform:rotate(180deg)}
+.body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.3,.7,.3,1)}
+.drawer.open .body{max-height:1400px}
+.body-in{padding:0 13px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed rgba(255,255,255,.055)}
+.item:last-child{border-bottom:0}
+.item i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.item .tx{flex:1;min-width:0}
+.item .nm{font-size:13.5px;font-weight:600;color:#f8e8dd}
+.item .ds{font-size:11px;color:#b6998d;margin-top:2px;line-height:1.45}
+.item .wg{font-size:10.5px;color:#8d7268;margin-top:2px}
+.item .dl{font-size:11.5px;color:#ffc79a;font-weight:600;flex:0 0 auto;text-align:right}
+.tip{font-size:11px;color:#967d73;line-height:1.65;padding:10px 4px 0}
+.sect{font-size:11px;letter-spacing:.16em;color:#d3a68f;padding:12px 4px 4px;opacity:.9}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:rgba(20,10,8,.94);border:1px solid rgba(255,180,130,.3);color:#ffdcc2;
+  padding:10px 16px;border-radius:999px;font-size:12.5px;transition:.3s;z-index:50;backdrop-filter:blur(8px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-height:1.7}
+</style>
 </head>
 <body>
-<div id="root"></div>
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
-<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
-<script type="text/babel" data-presets="react">
-const { useEffect, useMemo, useRef, useState } = React;
+<div class="wrap">
+  <header>
+    <div class="kicker">紫荆山路62号 · 东大街站</div>
+    <h1>今天在<em>兴达国贸</em>吃什么</h1>
+    <div class="sub">转一下，别再纠结。附近 100–900 米，走路就到。</div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="ring">
+      <div class="ring-in" id="ringIn">
+        <canvas id="wheel" width="760" height="760"></canvas>
+      </div>
+    </div>
+    <div class="pointer">
+      <svg width="34" height="42" viewBox="0 0 34 42">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff4e2"/><stop offset=".5" stop-color="#ffb571"/><stop offset="1" stop-color="#e05a2b"/>
+          </linearGradient>
+        </defs>
+        <path d="M17 41 L3.4 16.5 A15.6 15.6 0 1 1 30.6 16.5 Z" fill="url(#pg)" stroke="rgba(255,240,220,.75)" stroke-width="1.4"/>
+        <circle cx="17" cy="15.5" r="5.4" fill="#3a1409" opacity=".9"/>
+        <circle cx="17" cy="15.5" r="2.3" fill="#ffe6c9"/>
+      </svg>
+    </div>
+    <button class="hub" id="hub" aria-label="开始抽">
+      <b>开始</b><span>SPIN</span>
+    </button>
+  </div>
+
+  <div class="result r-idle" id="result">
+    <div class="r-label">今 天 吃 啥</div>
+    <div class="r-name" id="rName">点中间那个「开始」</div>
+    <div id="rExtra"></div>
+  </div>
+
+  <div class="btns">
+    <button class="btn" id="again">再转一次</button>
+    <button class="btn" id="mode">只面条</button>
+    <button class="btn ghost" id="reset">全部</button>
+  </div>
+
+  <div class="drawer" id="drawer">
+    <div class="head" id="drawerHead">
+      <h2>转盘上都有些什么</h2><span>▾</span>
+    </div>
+    <div class="body">
+      <div class="body-in" id="list"></div>
+    </div>
+  </div>
+
+  <footer>
+    吃饭时间 10:30–14:00 / 17:00–21:30<br>
+    铺面换手快，出门前扫一眼有没有营业
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   兴达国贸（郑州市管城区紫荆山路62号，紫荆山路 × 东西大街，
+   地铁2号线东大街站约 410 米）周边餐饮
+   距离基于公开的写字楼周边配套清单，为直线距离，供参考
+   ============================================================ */
+const PLACES = [
+  {n:"友来吃面",            d:"西北风味面馆，汤头厚，出餐快",           m:25,  t:"面", walk:"1 分钟内"},
+  {n:"稻米香中式快餐",      d:"盖浇饭，荤素搭配，打工人日常",           m:33,  t:"盖饭", walk:"1 分钟内"},
+  {n:"四方集市 · 老四川面条店", d:"重庆小面、担担面那一挂，麻辣",       m:62,  t:"面", walk:"1 分钟"},
+  {n:"黄家胖孩 · 面皮砂锅面卷凉皮", d:"砂锅面 + 卷凉皮，一份顶饱",   m:92,  t:"面", walk:"1 分钟"},
+  {n:"布谷布谷热干面",      d:"芝麻酱够猛，武汉做法",                   m:93,  t:"面", walk:"2 分钟"},
+  {n:"炒面王",              d:"四方集市老摊，锅气足",                   m:97,  t:"面", walk:"2 分钟"},
+  {n:"勾魂拌面",            d:"油泼/拌面，重口，辣子香",                m:100, t:"面", walk:"2 分钟"},
+  {n:"赵记米皮",            d:"凉皮米皮两掺，天热首选",                 m:100, t:"小吃", walk:"2 分钟"},
+  {n:"老式砂锅麻辣烫",      d:"老砂锅一套，冬天很救",                   m:101, t:"辣", walk:"2 分钟"},
+  {n:"小谢金擀丈擀面皮",    d:"金成国贸楼下，擀面皮筋道",               m:103, t:"小吃", walk:"2 分钟"},
+  {n:"叶记刀削面",          d:"手削，配一勺醋和蒜",                     m:116, t:"面", walk:"2 分钟"},
+  {n:"街坊邻里馆",          d:"家常小炒，几个人适合",                   m:120, t:"炒菜", walk:"2 分钟"},
+  {n:"刘记烩面（法院东街）", d:"河南烩面，羊肉汤底",                    m:138, t:"面", walk:"2 分钟"},
+  {n:"海记焖面炝锅面",      d:"金成国贸大厦店，焖面香",                 m:138, t:"面", walk:"2 分钟"},
+  {n:"清真传统拉面",        d:"清汤牛肉拉面，早起也吃得到",             m:140, t:"面", walk:"2 分钟"},
+  {n:"刘记面馆（法院东街）", d:"老街坊的面馆，分量实在",                m:148, t:"面", walk:"2 分钟"},
+  {n:"鲜炒鸡 · 锅包肉",     d:"炒鸡大盘，锅包肉酸甜",                   m:162, t:"硬菜", walk:"2–3 分钟"},
+  {n:"牛小屯低脂菠萝牛腩饭", d:"郑州新世界店，减脂也能吃饱",            m:163, t:"盖饭", walk:"2–3 分钟"},
+  {n:"赵记无极麻辣烫",      d:"自选麻辣烫，按斤称",                     m:163, t:"辣", walk:"2–3 分钟"}
+];
+
+const TYPES = {
+  "面":   {bg:"#f0a05a", fg:"#2a1206"},
+  "盖饭": {bg:"#e07a4a", fg:"#24100a"},
+  "小吃": {bg:"#e8b45e", fg:"#2a1a06"},
+  "辣":   {bg:"#d4503f", fg:"#fff0e6"},
+  "炒菜": {bg:"#c9663f", fg:"#fff0e6"},
+  "硬菜": {bg:"#b8423a", fg:"#ffefe6"}
+};
+const ALT = [ "#e8b45e", "#d4503f", "#f0a05a", "#b8423a" ];
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const SIZE = 760, R = SIZE / 2, CX = R, CY = R;
+const TAU = Math.PI * 2;
+
+let items = PLACES.slice();
+let pool = items.slice();          // 当前转盘上的
+let angle = -Math.PI / 2;          // 当前旋转弧度
+let spinning = false;
+let lastHit = null;
+let filter = null;                 // null | "面"
+
+/* ---------- 画转盘 ---------- */
+function palette(i, n){
+  const base = TYPES[pool[i].t] || {bg:ALT[i % ALT.length], fg:"#2a1206"};
+  let bg = base.bg;
+  if (n % 2 === 1 && i === 0) bg = "#b8423a";
+  return { bg, fg: base.fg };
+}
+
+function draw(){
+  const n = pool.length;
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  if (!n) return;
+  const step = TAU / n;
+
+  for (let i = 0; i < n; i++){
+    const a0 = angle + i * step, a1 = a0 + step;
+    const p = palette(i, n);
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, R - 4, a0, a1);
+    ctx.closePath();
+    ctx.fillStyle = p.bg;
+    ctx.fill();
+
+    // 明暗区分相邻扇区
+    const g = ctx.createRadialGradient(CX, CY, R * .16, CX, CY, R);
+    g.addColorStop(0, "rgba(255,255,255,.16)");
+    g.addColorStop(.55, "rgba(255,255,255,0)");
+    g.addColorStop(1, "rgba(0,0,0,.22)");
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(20,8,4,.35)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 文字
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(a0 + step / 2);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = p.fg;
+    const fs = n > 14 ? 19 : n > 10 ? 22 : 25;
+    ctx.font = `700 ${fs}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+    let label = pool[i].n;
+    const maxW = R * .66;
+    while (ctx.measureText(label).width > maxW && label.length > 3){
+      label = label.slice(0, -1);
+    }
+    if (label !== pool[i].n) label = label.slice(0, -1) + "…";
+    ctx.fillText(label, R - 34, 0);
+
+    // 距离小字
+    ctx.font = `500 16px -apple-system,"PingFang SC",sans-serif`;
+    ctx.globalAlpha = .72;
+    ctx.fillText(pool[i].m + "m", R - 34, 0 + fs + 12);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  // 内圈暗环，压住文字尾巴
+  ctx.beginPath();
+  ctx.arc(CX, CY, R * .165, 0, TAU);
+  ctx.fillStyle = "#1a0d0c";
+  ctx.fill();
+
+  // 金色小铆钉
+  for (let i = 0; i < 36; i++){
+    const a = i * TAU / 36;
+    const x = CX + Math.cos(a) * (R - 13), y = CY + Math.sin(a) * (R - 13);
+    ctx.beginPath();
+    ctx.arc(x, y, 2.6, 0, TAU);
+    ctx.fillStyle = i % 2 ? "rgba(255,225,190,.55)" : "rgba(255,225,190,.28)";
+    ctx.fill();
+  }
+}
+
+/* ---------- 中奖判定：指针在正上方 ---------- */
+const POINTER = -Math.PI / 2;
+function normalize(a){ a %= TAU; if (a < 0) a += TAU; return a; }
+function indexAtPointer(){
+  const n = pool.length, step = TAU / n;
+  const rel = normalize(POINTER - angle);
+  return Math.floor(rel / step) % n;
+}
+
+/* ---------- 转 ---------- */
+let rafId = 0;
+function spin(){
+  if (spinning || pool.length < 2) return;
+  spinning = true;
+  document.body.classList.add("spinning");
+  document.getElementById("result").classList.remove("pop");
+
+  const n = pool.length;
+  const step = TAU / n;
+  const winner = Math.floor(Math.random() * n);
+  // 让 winner 扇区中心停在指针处
+  const targetCenter = POINTER - winner * step - step / 2;
+  const cur = normalize(angle);
+  const base = normalize(targetCenter);
+  let delta = normalize(base - cur);
+  delta += TAU * (6 + Math.floor(Math.random() * 3));
+  // 随机偏一点，别每次正中心
+  delta += (Math.random() - .5) * step * 0.62;
+
+  const start = angle, dur = 4600, t0 = performance.now();
+  const easeOut = t => 1 - Math.pow(1 - t, 3.6);
+
+  function frame(now){
+    let t = Math.min(1, (now - t0) / dur);
+    angle = start + delta * easeOut(t);
+    draw();
+    if (t < 1){ rafId = requestAnimationFrame(frame); }
+    else {
+      angle = normalize(angle);
+      // 用几何判定兜底，防止边界误差
+      let idx = indexAtPointer();
+      if (idx !== winner){
+        // 微调到正确扇区
+        angle = normalize(POINTER - winner * step - step / 2);
+      }
+      draw();
+      spinning = false;
+      document.body.classList.remove("spinning");
+      reveal(winner);
+    }
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function reveal(i){
+  const p = pool[i];
+  lastHit = p;
+  const el = document.getElementById("result");
+  el.classList.remove("r-idle");
+  el.classList.add("hit");
+  document.getElementById("rName").textContent = p.n;
+  document.getElementById("rExtra").innerHTML =
+    `<div class="r-meta">${p.d}</div><div class="r-walk">走路约 ${p.walk} · 直线 ${p.m} 米</div>`;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+  vibrate([12, 50, 22]);
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+
+function vibrate(pattern){
+  if (!navigator.vibrate) return;
+  try { navigator.vibrate(pattern); } catch(e){}
+}
+
+/* ---------- 候选池切换 ---------- */
+function setFilter(f){
+  filter = f;
+  pool = f ? items.filter(x => x.t === f) : items.slice();
+  document.getElementById("mode").classList.toggle("on", !!f);
+  document.getElementById("mode").textContent = f ? "只面条 ✓" : "只面条";
+  angle = normalize(angle);
+  draw();
+  renderList();
+  const el = document.getElementById("result");
+  el.classList.add("r-idle");
+  el.classList.remove("hit");
+  document.getElementById("rName").textContent =
+    f ? `已切到「${f}」，共 ${pool.length} 家` : "点中间那个「开始」";
+  document.getElementById("rExtra").innerHTML = "";
+}
+
+/* ---------- 列表 ---------- */
+function renderList(){
+  const box = document.getElementById("list");
+  const groups = {};
+  pool.forEach(p => { (groups[p.t] = groups[p.t] || []).push(p); });
+  const order = ["面","盖饭","小吃","辣","炒菜","硬菜"];
+  let html = "";
+  order.forEach(t => {
+    if (!groups[t]) return;
+    html += `<div class="sect">${t} · ${groups[t].length} 家</div>`;
+    groups[t].sort((a,b) => a.m - b.m).forEach(p => {
+      html += `<div class="item">
+        <i style="background:${(TYPES[t]||{}).bg||'#e8b45e'}"></i>
+        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">${p.walk}</div></div>
+        <div class="dl">${p.m}m</div>
+      </div>`;
+    });
+  });
+  html += `<div class="tip">距离为直线距离参考值，实际绕路会多几十米。铺面换手快，出门前扫一眼有没有营业。</div>`;
+  box.innerHTML = html;
+}
+
+/* ---------- 交互 ---------- */
+document.getElementById("hub").addEventListener("click", spin);
+document.getElementById("again").addEventListener("click", spin);
+document.getElementById("stage").addEventListener("click", e => {
+  if (e.target.closest(".hub")) return;
+  spin();
+});
+document.getElementById("mode").addEventListener("click", () => setFilter(filter ? null : "面"));
+document.getElementById("reset").addEventListener("click", () => setFilter(null));
+
+const drawer = document.getElementById("drawer");
+document.getElementById("drawerHead").addEventListener("click", () => drawer.classList.toggle("open"));
+document.getElementById("list").addEventListener("click", e => { if (e.target.closest(".item")) {} });
+
+// 首屏轻推一下
+window.addEventListener("load", () => {
+  angle = -Math.PI / 2;
+  draw();
+  renderList();
+  setTimeout(() => { if (!spinning) { angle -= .001; draw(); } }, 400);
+});
+
+draw();
+renderList();
 </script>
 </body>
 </html>
