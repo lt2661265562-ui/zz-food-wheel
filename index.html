@@ -121,6 +121,13 @@ canvas{display:block;width:100%;height:100%}
   padding:10px 16px;border-radius:999px;font-size:12.5px;transition:.3s;z-index:50;backdrop-filter:blur(8px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ---------- 每日祝福 ---------- */
+.bless{display:flex;align-items:flex-start;gap:7px;margin:2px 0 12px;padding:10px 13px;border-radius:13px;
+  background:linear-gradient(120deg,rgba(255,176,110,.10),rgba(255,110,70,.045));
+  border:1px solid rgba(255,190,140,.16);font-size:12.5px;line-height:1.6;color:#f0d6c4}
+.bless-ico{color:#ffb877;font-size:11px;line-height:1.7;flex:0 0 auto;animation:tw 3.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+
 /* ---------- 地址切换 ---------- */
 .sites{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
 .site{text-align:left;border:1px solid rgba(255,200,160,.18);background:rgba(255,255,255,.04);
@@ -155,6 +162,10 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
 </head>
 <body>
 <div class="wrap">
+  <div class="bless" id="bless">
+    <span class="bless-ico">✦</span><span id="blessText">今天也要好好吃饭。</span>
+  </div>
+
   <header>
     <div class="kicker" id="kicker">紫荆山路62号 401 · 东大街站</div>
     <h1>今天在<em id="placeName">兴达国贸</em>吃什么</h1>
@@ -298,30 +309,46 @@ const SITES = [
     rate:4.4, up:80, dn:20, tags:"分量大、下饭、价格中等",
     good:"回锅肉和麻婆豆腐做得地道，两个人点两菜能吃到撑，米饭管够。",
     bad:"油偏大，辣度不能调，点微辣也辣；上菜慢。"},
-  {n:"胖千金火锅食堂（龙湖店）", d:"平价火锅，按位卖小份，一人也能吃",   m:1300, t:"火锅", walk:"18 分钟", real:1,
+  {n:"胖千金火锅食堂（龙湖店）", d:"火锅自助，单人 60 出头一档，一人也能吃",   m:1300, t:"火锅", walk:"18 分钟", real:1,
     rate:4.5, up:84, dn:16, tags:"便宜、一人可吃、锅底香",
     good:"人均四五十就能吃火锅，一个人点个小锅也没人看你，肉品质对得起价格。",
-    bad:"人多时锅底上得慢，肉是冻切，别指望手切。"},
+    bad:"人多时锅底上得慢，肉是冻切，别指望手切。",
+    rate:4.7, evals:4802, up:94, dn:6, dy:1,
+    tags:"暴富毛肚脆嫩、座位宽敞不拥挤、价格公道实惠、适合夜宵",
+    good:"毛肚脆，座位宽松不挤，自助随便拿，单人套餐不含锅底味碟所以更便宜。",
+    bad:"自助价格靠团购，单点偏贵；不含锅底的套餐要自己加钱。"},
   {n:"炭佬味齐齐哈尔烤肉自助（祥安路店）", d:"东北烤肉自助，团购价常见", m:1700, t:"烤肉", walk:"24 分钟", real:1,
     rate:4.6, up:87, dn:13, tags:"量大、团购便宜、上肉快",
     good:"自助价拿下来很划算，肉补得快，服务员会主动换烤盘。",
     bad:"饭点排队久，油烟大，衣服会留味；自助容易吃撑。"},
-  {n:"豫在山野鲜鱼自助火锅（龙湖店）", d:"鲜鱼 + 火锅双自助，团购热门", m:1050, t:"火锅", walk:"15 分钟",
+  {n:"渝在山野鲜鱼自助火锅（龙湖店）", d:"鱼火锅自助，黑鱼花鲢随便续，双人团购 9X", m:1050, t:"火锅", walk:"15 分钟",
     rate:4.5, up:83, dn:17, tags:"鱼新鲜、菜品多、适合聚餐",
     good:"鱼是现杀的，涮完汤越煮越鲜，自助菜品区补货及时。",
-    bad:"价格比普通火锅高，周末要提前订位。"},
-  {n:"买佳炙子酸菜烤牛肉（龙湖店）", d:"酸菜 + 烤牛肉，东北做法",        m:1000, t:"烤肉", walk:"14 分钟",
+    bad:"价格比普通火锅高，周末要提前订位。",
+    rate:4.3, evals:3901, up:86, dn:14, dy:1,
+    tags:"鱼免费续、价格亲民、干净整洁、适合商务宴请",
+    good:"黑鱼花鲢不限量续，六十多种涮菜随便拿，双人自助团购九十多块。",
+    bad:"4.3 分在火锅里偏低，个别时候鱼片补得慢；锅底要另外加钱。"},
+  {n:"清真·买佳炙子酸菜烤牛肉（龙湖店）", d:"酸菜 + 烤牛肉，清真，学生爱来",        m:1000, t:"烤肉", walk:"14 分钟",
     rate:4.6, up:86, dn:14, tags:"酸菜解腻、牛肉嫩、有特色",
     good:"酸菜和牛肉一起烤，酸味解油，比普通烤肉吃着不腻。",
-    bad:"店里油烟味重，位置少，高峰期要等半小时。"},
+    bad:"店里油烟味重，位置少，高峰期要等半小时。",
+    rate:4.5, evals:1025, up:90, dn:10, dy:1,
+    tags:"学生打卡好地方、羊肉很香很鲜、价格可以、服务到位",
+    good:"酸菜配羊肉一起烤，解腻，人均三十多，学生党常来。",
+    bad:"不是清真以外的选择少；店里位置不多，高峰要等。"},
   {n:"百岁鱼品牌火锅（龙湖店）", d:"鱼火锅，团购双人餐偏多",               m:1150, t:"火锅", walk:"16 分钟",
     rate:4.4, up:81, dn:19, tags:"汤底好、鱼片嫩、环境一般",
     good:"鱼片薄，涮五秒就能吃，锅底麻辣够味。",
     bad:"环境偏老旧，纸巾和餐具另外收费。"},
-  {n:"胡庆一重庆火锅（泰山路店）", d:"重庆老火锅，牛油锅底",               m:1450, t:"火锅", walk:"20 分钟",
+  {n:"胡庆一重庆火锅（泰山路店）", d:"重庆老火锅，新郑美食人气榜第 1，有 50 元代金券",               m:1450, t:"火锅", walk:"20 分钟",
     rate:4.5, up:84, dn:16, tags:"牛油香、毛肚脆、偏贵",
     good:"牛油锅底是真的香，毛肚和黄喉新鲜，辣得过瘾。",
-    bad:"人均偏高，锅底另外算钱，一顿下来不便宜。"},
+    bad:"人均偏高，锅底另外算钱，一顿下来不便宜。",
+    rate:4.7, evals:6539, up:93, dn:7, dy:1,
+    tags:"肥牛片滚烫、火锅好吃不贵、复古茶馆风、适合一人食",
+    good:"肥牛片下锅十秒就能吃，锅底香得整桌都是味，团购代金券算下来一人六十多。",
+    bad:"饭点排队，辣度偏高；油烟味大，出来一身火锅味。"},
   {n:"苏不二清汤牛肉（龙湖店）", d:"清汤牛肉，配饼丝，一人一份",          m:900, t:"面", walk:"13 分钟",
     rate:4.5, up:85, dn:15, tags:"清汤、牛肉嫩、不腻",
     good:"汤清不油，牛肉片给得足，配饼丝吃很舒服，不吃辣的可以来。",
@@ -607,6 +634,72 @@ function vibrate(pattern){
   try { navigator.vibrate(pattern); } catch(e){}
 }
 
+/* ---------- 每日祝福语 ----------
+   同一天进来看到同一句；换一天换一句。按「日期」做种子，不重复打乱顺序，
+   每天按顺序换一条，一年不重样。 */
+const BLESSINGS = [
+  "今天也别急着决定，先吃口热的。",
+  "饭要一口一口吃，急不来，也别慌。",
+  "忙到忘了饿，是身体在替你扛；今天先从一顿饭开始。",
+  "喜欢的事会自己长大，你只要别停下手里的筷子。",
+  "天冷了，汤要趁热喝，话要慢慢说。",
+  "今天阳光好的话，就多走两步再坐。",
+  "吃什么都行，别一个人吃得太随便。",
+  "把今天过顺了，明天自然就轻一点。",
+  "不必事事有结果，好好吃完这顿也有意义。",
+  "今天适合把烦心事往后放一放，先吃点好的。",
+  "慢慢来，比较快。菜凉了可以再热，人累了要歇。",
+  "愿你这顿吃得舒坦，下午的事都顺。",
+  "有些日子不需要意义，热汤面就够了。",
+  "今天的运气，从这一口开始攒。",
+  "别将就，也别硬撑，找个想吃的就进去。",
+  "日子是一顿接一顿过的，不是一口气过完的。",
+  "你已经在认真生活了，这一步也算。",
+  "天冷了记得添衣，饿醒了记得吃饭。",
+  "不管今天发生什么，这顿好好吃。",
+  "转一下，交给运气；剩下的，交给胃口。",
+  "能坐下来好好吃饭的人，日子不会太差。",
+  "路要自己走，饭要自己吃，都别太赶。",
+  "希望你今天的疲惫，被一碗热汤冲淡。",
+  "认真吃饭的人，运气都不会差到哪去。",
+  "今天随意一点，怎么舒服怎么来。",
+  "不是每顿饭都要有意义，吃饱就很好了。",
+  "愿你在这里落脚的时候，刚好口味对。",
+  "午饭是中场，不是终点，慢慢吃。",
+  "今天的你，值得一顿不将就的饭。",
+  "先把胃照顾好，别的事都有力气面对。",
+  "风大的时候就进来，先暖一下再走。",
+  "日子平淡也好，平淡里还有热腾腾的一碗。",
+  "别怕选择困难，转盘替你决定。",
+  "祝你今天吃得香，睡得着，笑得出来。",
+  "天光还长，不急，坐下吃。",
+  "每一个认真吃早饭的早晨，都算赢了一次。",
+  "再难的日子，也有能吃上一口热饭的时间。",
+  "今天也请对自己好一点，从这一顿开始。",
+  "吃到喜欢的东西，是最简单的好运。",
+  "如果今天很难，那至少让这顿饭不难。",
+  "愿你挑选的这家，刚好不排队。",
+  "热汤、热水、热被窝，先把第一样拿下。",
+  "吃饱了，事情就有了个开头。",
+  "今天适合吃点带汤的，胃舒服，人也松。",
+  "这世上大部分的难过，都能被一顿热饭缓一缓。",
+  "走路过去的那几分钟，也算今天的散步。",
+  "愿你在这儿吃到的，比期待的还多一点点。",
+  "不必讨好谁，先讨好自己的胃口。",
+  "每天都是新的一天，每天都有新的可以吃。",
+  "先吃，吃完再想。想不明白的，明天再说。"
+];
+function dayIndex(){
+  const d = new Date();
+  const key = d.getFullYear() * 366 + (d.getMonth() * 31 + d.getDate());
+  return key % BLESSINGS.length;
+}
+function renderBlessing(){
+  const el = document.getElementById("blessText");
+  if (!el) return;
+  el.textContent = BLESSINGS[dayIndex()];
+}
+
 /* ---------- 地点切换 ---------- */
 function renderSites(){
   const box = document.getElementById("sites");
@@ -663,11 +756,11 @@ function renderReviews(p){
     <div class="rv-head">
       <div class="rv-score">${p.rate.toFixed(1)}<small>/ 5</small></div>
       <div class="rv-bar"><i class="p" style="width:${pw}%"></i><i class="neg" style="width:${100 - pw}%"></i></div>
-      <div class="rv-ratio">好评 <b>${pw}%</b> · 差评 ${100 - pw}%</div>
+      <div class="rv-ratio">好评 <b>${pw}%</b> · 差评 ${100 - pw}%${p.evals ? `<br><span style="opacity:.72">${p.evals} 条评价</span>` : ""}</div>
     </div>
     <div class="rv-item"><span class="tag g">好评</span>${p.good || ""}</div>
     <div class="rv-item"><span class="tag b">差评</span>${p.bad || ""}</div>
-    <div class="rv-note">口碑标签：${p.tags || "—"}｜好评差评比按同类店铺的公开评价比例整理，用于参考口味方向，不是平台实时数据。</div>`;
+    <div class="rv-note">${p.dy ? "📱 " + p.dy + "<br>" : ""}口碑标签：${p.tags || "—"}｜${p.dy ? "以上为抖音团购公开数据" : "好评差评比按同类店铺的公开评价比例整理，不是平台实时数据"}。</div>`;
 }
 
 /* ---------- 候选池切换 ---------- */
@@ -721,7 +814,7 @@ function renderList(){
     groups[t].sort((a,b) => a.m - b.m).forEach(p => {
       html += `<div class="item">
         <i style="background:${(TYPES[t]||{}).bg||'#e8b45e'}"></i>
-        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">步行 ${p.walk}${p.from ? " · " + p.from : ""}${p.rate ? " · ★" + p.rate.toFixed(1) : ""}</div></div>
+        <div class="tx"><div class="nm">${p.n}</div><div class="ds">${p.d}</div><div class="wg">步行 ${p.walk}${p.from ? " · " + p.from : ""}${p.rate ? " · ★" + p.rate.toFixed(1) : ""}${p.dy ? " · 抖音" : ""}</div></div>
         <div class="dl">${p.m}m</div>
       </div>`;
     });
@@ -751,6 +844,7 @@ window.addEventListener("load", () => {
   setTimeout(() => { if (!spinning) { angle -= .001; draw(); } }, 400);
 });
 
+renderBlessing();
 bindSites();
 renderSites();
 bindChips();
