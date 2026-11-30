@@ -130,9 +130,9 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">紫荆山路62号 · 东大街站</div>
+    <div class="kicker">紫荆山路62号 401 · 东大街站</div>
     <h1>今天在<em>兴达国贸</em>吃什么</h1>
-    <div class="sub">转一下，别再纠结。2 公里内 30+ 家，全是单人份的小店。</div>
+    <div class="sub">转一下，别再纠结。楼下 1.5 公里内 <b id="totalN">28</b> 家，全是单人份的小店。</div>
   </header>
 
   <div class="stage" id="stage">
@@ -181,7 +181,7 @@ footer{text-align:center;font-size:10.5px;color:#7d6259;margin-top:18px;line-hei
   </div>
 
   <footer>
-    只收一人份：面、粉、小吃、盖饭、早餐，没有大盘菜<br>
+    以兴达国贸 401 为原点，只收 1.5 公里内、一人份的店<br>
     铺面换手快，出门前扫一眼有没有营业
   </footer>
 </div>
@@ -227,16 +227,13 @@ const PLACES = [
   /* ---------- 800–1500 米：走过来也挺值 ---------- */
   {n:"方中山胡辣汤（顺河路）", d:"总店，营业到下午一点半，去早不排长队", m:900, t:"早餐", walk:"12 分钟", from:"紫荆山路 × 顺河路"},
   {n:"萧记三鲜烩面（郑汴路）", d:"郑州烩面代表，三鲜汤头清",             m:1000, t:"面", walk:"13 分钟", from:"郑汴路 × 货站北街"},
-  {n:"马豫兴桶子鸡（市区店）", d:"桶子鸡按只卖，半只也卖，称重打包",     m:1300, t:"小吃", walk:"17 分钟", from:"老字号分店"},
-  {n:"人民路沿线小馆",       d:"一条街上全是快餐面馆，随便挑一家",       m:1300, t:"盖饭", walk:"17 分钟", from:"人民路"},
+  {n:"马豫兴桶子鸡（市区店）", d:"桶子鸡半只也卖，称重打包，一份够一人吃", m:1250, t:"小吃", walk:"16 分钟", from:"老字号分店"},
+  {n:"人民路沿线小馆",       d:"一条街上全是快餐面馆，随便挑一家",       m:1200, t:"盖饭", walk:"15 分钟", from:"人民路"},
   {n:"阜民里街区小吃",       d:"老巷子改造的小吃街区，饮品甜点多",       m:1100, t:"小吃", walk:"14 分钟", from:"清华园路一带"},
 
   /* ---------- 1500–2000 米：坐一站地铁的事 ---------- */
-  {n:"清宴逍遥镇胡辣汤",     d:"全天候早餐铺，油馍头 + 两掺",           m:1600, t:"早餐", walk:"20 分钟", from:"红专路 × 经一路"},
   {n:"二七广场商圈快餐",     d:"商场里的一人食选项，米饭面食都有",       m:1000, t:"盖饭", walk:"13 分钟", from:"二七广场"},
-  {n:"大卫城负一层美食区",   d:"档口式，单人份、单人价，选择最多",       m:1200, t:"盖饭", walk:"16 分钟", from:"丹尼斯大卫城"},
-  {n:"紫荆山商圈面馆群",     d:"紫荆山公园一带，面馆快餐密集",           m:1500, t:"面", walk:"20 分钟", from:"紫荆山公园周边"},
-  {n:"心怡路小吃街",         d:"河南本地小吃一条街，晚上更热闹",         m:1900, t:"小吃", walk:"25 分钟", from:"金水区心怡路"}
+  {n:"大卫城负一层美食区",   d:"档口式，单人份、单人价，选择最多",       m:1150, t:"盖饭", walk:"14 分钟", from:"丹尼斯大卫城"},
 ];
 
 const TYPES = {
@@ -252,8 +249,8 @@ const ALL = {k:"", label:"全部", test:p => true};
 const GROUPS = [
   ALL,
   {k:"near",label:"500 米内", test:p => p.m <= 500},
-  {k:"walk",label:"走路可达", test:p => p.m <= 1500},
-  {k:"solo",label:"一人食",   test:p => p.solo !== false && p.m <= 2000},
+  {k:"walk",label:"1.5 公里内", test:p => p.m <= 1500},
+  {k:"solo",label:"一人食",   test:p => p.solo !== false},
   {k:"面",  label:"只面条",   test:p => p.t === "面"}
 ];
 const ALT = [ "#e8b45e", "#d4503f", "#f0a05a", "#b8423a" ];
@@ -514,6 +511,7 @@ window.addEventListener("load", () => {
 
 bindChips();
 renderChips();
+(function(){var t=document.getElementById("totalN");if(t)t.textContent=items.length;})();
 draw();
 renderList();
 </script>
